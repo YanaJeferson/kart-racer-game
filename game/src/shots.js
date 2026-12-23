@@ -77,6 +77,7 @@ function buildRaceScene(track) {
   const dt = 1 / 60;
   const L = track.length;
 
+  // Scenic stretch on Cinder Mesa with the pack centred in frame.
   const idxStraight = findScenicStraight(track, 0.42);
   const baseS = idxStraight * SEG_LEN;
   const player = race.player;

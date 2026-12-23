@@ -129,6 +129,7 @@ export function drawSpeedometer(ctx, race, x, y) {
 export function drawMinimap(ctx, race, x, y, w, h) {
   fillPanel(ctx, x, y, w, h, 16, 'rgba(10,20,38,0.84)', '#2ee6a8', 3);
   drawOutlinedText(ctx, 'CIRCUIT', x + 14, y + 18, 15, '#2ee6a8', 'left');
+  drawOutlinedText(ctx, 'gold=shortcut', x + w - 12, y + 18, 12, race.track.style.accent || '#ffd83d', 'right');
   const cx = x + w / 2;
   const cy = y + h / 2 + 8;
   const scale = Math.min(w - 46, h - 58);
@@ -145,6 +146,19 @@ export function drawMinimap(ctx, race, x, y, w, h) {
   ctx.stroke();
   ctx.strokeStyle = '#e8f6ff';
   ctx.lineWidth = 6;
+  ctx.stroke();
+
+  // Highlight this circuit's shortcut stretch on the circuit map.
+  const scStartS = race.track.shortcutStartS || 0;
+  const scFrac = ((scStartS % race.track.length) + race.track.length) % race.track.length / race.track.length;
+  const p0 = Math.floor(scFrac * pts.length) % pts.length;
+  ctx.beginPath();
+  for (let k = 0; k <= 8; k++) {
+    const p = pts[(p0 + k) % pts.length];
+    if (k === 0) ctx.moveTo(toX(p.u), toY(p.v)); else ctx.lineTo(toX(p.u), toY(p.v));
+  }
+  ctx.strokeStyle = race.track.style.accent || '#ffd83d';
+  ctx.lineWidth = 8;
   ctx.stroke();
 
   // Start/finish tick on the outline.

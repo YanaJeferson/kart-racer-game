@@ -183,7 +183,29 @@ export function getPropSprite(type, variant = 0, themeIndex = 0, palette = null)
   const c = makeCanvas(200, 250);
   const ctx = c.getContext('2d');
   ctx.lineCap = 'round';
-  if (type === 'grandstand') {
+  if (type === 'shortcutsign') {
+    // Tall roadside gantry sign with big legible SHORTCUT lettering and a bold arrow.
+    c.width = 520; c.height = 360;
+    ctx.clearRect(0, 0, 520, 360);
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(246, 176, 28, 180);
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(250, 176, 8, 180);
+    ctx.fillStyle = '#0f9d58';
+    roundRect(ctx, 16, 18, 488, 164, 22); ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 10;
+    roundRect(ctx, 26, 28, 468, 144, 16); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 64px sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('SHORTCUT', 236, 100);
+    // Bold arrow head on the right side of the board.
+    ctx.fillStyle = '#fff59d';
+    ctx.beginPath();
+    ctx.moveTo(398, 62); ctx.lineTo(448, 62); ctx.lineTo(448, 44); ctx.lineTo(480, 100);
+    ctx.lineTo(448, 156); ctx.lineTo(448, 138); ctx.lineTo(398, 138); ctx.closePath();
+    ctx.fill();
+  } else if (type === 'grandstand') {
     // Sleek stadium grandstand: tiered rows of tiny spectators, cantilever roof, clean banner fascia.
     c.width = 380; c.height = 220;
     ctx.clearRect(0, 0, 380, 220);
@@ -414,6 +436,21 @@ export function drawKartOnScreen(ctx, kart, cx, cy, width, height, opts = {}) {
     }
   }
 
+  const t = opts.time || 0;
+  if (opts.sparks) {
+    // Tyre smoke behind the wheels (drawn before the kart body).
+    for (let i = 0; i < 7; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const spread = Math.sin(i * 4.3 + t * 22) * width * 0.12;
+      const px = cx + side * width * 0.38 + spread - side * i * width * 0.025;
+      const py = y + height * 0.94 + (i / 7) * height * 0.24;
+      ctx.fillStyle = `rgba(240,246,255,${(0.5 - i * 0.06).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(px, py, width * (0.04 + i * 0.007), 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
   ctx.save();
   ctx.translate(cx, y + height * 0.5);
   const spinScaleX = opts.spinScaleX !== undefined ? opts.spinScaleX : 1;
@@ -426,7 +463,6 @@ export function drawKartOnScreen(ctx, kart, cx, cy, width, height, opts = {}) {
   if (opts.sparks) {
     const colors = ['#58c7ff', '#ff9d2e', '#d56bff'];
     const sc = colors[clamp((opts.tier || 1) - 1, 0, 2)];
-    const t = opts.time || 0;
     for (let i = 0; i < 22; i++) {
       const seed = i * 12.9898 + t * 40;
       const spread = ((Math.sin(seed) * 0.5 + 0.5) * 2 - 1) * width * 0.46;

@@ -343,7 +343,7 @@ export function drawTracksideSprites(ctx, race, width, height, camOpts = {}) {
     // Props.
     for (const prop of seg.props) {
       const spr = getPropSprite(prop.type, prop.variant, track.themeIndex, track.flowerPalette);
-      const worldW = prop.type === 'grandstand' ? 3600 : prop.type === 'lamp' ? 640 : prop.type === 'chevron' || prop.type === 'chevronL' ? 1250 : prop.type === 'bloom' ? 1550 : 2100;
+      const worldW = prop.type === 'shortcutsign' ? 2900 : prop.type === 'grandstand' ? 3600 : prop.type === 'lamp' ? 640 : prop.type === 'chevron' || prop.type === 'chevronL' ? 1250 : prop.type === 'bloom' ? 1550 : 2100;
       const w = (p1.scale * worldW * width) / 2;
       const h = (w * spr.height) / spr.width;
       if (h < 2 || w < 2) continue;
@@ -355,13 +355,13 @@ export function drawTracksideSprites(ctx, race, width, height, camOpts = {}) {
       ctx.drawImage(spr, 0, 0, spr.width, (spr.height * visH) / h, dx, dy, w, visH);
     }
 
-    // Item boxes (glowing floating cubes with ? faces).
+      // Item boxes (glowing floating cubes with ? faces).
     const activeBoxes = seg.boxes.filter((b) => b.cooldown <= 0);
     if (activeBoxes.length) {
       const boxSpr = getItemBoxSprite();
       for (const box of activeBoxes) {
         const bob = Math.sin(race.time * 4.2 + box.phase) * 48;
-        const w = (p1.scale * 960 * width) / 2;
+        const w = (p1.scale * 1080 * width) / 2;
         const h = w * 1.04;
         if (w < 3) continue;
         const cy = p1.y - (p1.scale * (330 + bob) * height) / 2;
@@ -450,8 +450,36 @@ export function drawTracksideSprites(ctx, race, width, height, camOpts = {}) {
       ctx.beginPath(); ctx.ellipse(cx, cy, r * 1.25, r * 0.45, race.time * 6, 0, Math.PI * 2); ctx.stroke();
     }
 
+    if (seg.shortcutGantry) drawShortcutLaneArch(ctx, seg, width, height, track.style, track.shortcutSide);
     if (seg.gantry) drawBannerGantry(ctx, seg, width, height, race.time, track.style);
   }
+}
+
+function drawShortcutLaneArch(ctx, seg, width, height, style, side) {
+  const p = seg.p1.screen;
+  const scale = p.scale;
+  const a = side < 0 ? -1.92 : 0.94;
+  const b = side < 0 ? -0.94 : 1.92;
+  const xA = p.x + a * p.w;
+  const xB = p.x + b * p.w;
+  const span = xB - xA;
+  if (span < 10) return;
+  const roadY = p.y;
+  const topY = roadY - scale * 2140 * (height / 2);
+  const botY = roadY - scale * 1620 * (height / 2);
+  const beamH = botY - topY;
+  const legW = Math.max(2, span * 0.045);
+  ctx.fillStyle = '#0b3d2e';
+  ctx.fillRect(xA, topY, legW, Math.min(height - topY, roadY - topY));
+  ctx.fillRect(xB - legW, topY, legW, Math.min(height - topY, roadY - topY));
+  ctx.fillStyle = '#0f9d58';
+  ctx.fillRect(xA - legW * 0.3, topY, span + legW * 0.6, beamH);
+  ctx.strokeStyle = '#eafff3';
+  ctx.lineWidth = Math.max(1.5, beamH * 0.06);
+  ctx.strokeRect(xA - legW * 0.3, topY, span + legW * 0.6, beamH);
+  const fontSize = Math.min(beamH * 0.62, (span * 0.88) / 8.5);
+  if (fontSize > 7) drawOutlinedText(ctx, 'SHORTCUT', xA + span / 2, topY + beamH * 0.5, fontSize, '#ffffff', 'center', '#073322', Math.max(1.5, fontSize * 0.16), 900);
+  void style;
 }
 
 function drawBannerGantry(ctx, seg, width, height, time, style = TRACK_STYLE) {

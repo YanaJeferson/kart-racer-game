@@ -123,6 +123,7 @@ function makeSegment(index, y1, y2) {
     bannerText: '',
     gridBox: null,
     shortcut: false,
+    shortcutGantry: false,
     gapSide: 0,
     archLeft: false,
   };
@@ -165,10 +166,13 @@ function decorateTrack(track) {
     seg.shortcut = k >= 0 && k < sLen;
     if (seg.shortcut && k % 11 === 4) seg.pads.push({ x: side * 1.42, w: 0.4 });
   }
-  for (let k = 0; k < 5; k++) {
-    const seg = segments[mod(sStart + k * 14, count)];
-    seg.props.push({ type: side < 0 ? 'chevronL' : 'chevron', offset: side * 2.08, variant: 2 });
+  for (const k of [-4, 3, 20, 38]) {
+    const seg = segments[mod(sStart + k, count)];
+    seg.gapSide = side;
   }
+  // Green SHORTCUT arch spanning the shortcut lane entrance.
+  const gateSeg = segments[mod(sStart + 6, count)];
+  gateSeg.shortcutGantry = true;
 
   // Grandstands with crowds along the start straight: real circuit atmosphere (set back from the kerb).
   for (let k = 18; k <= 38; k += 5) {
