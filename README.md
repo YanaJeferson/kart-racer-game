@@ -14,5 +14,5 @@ node serve.ts
 
 ---
 
-<sub>Entered on [make.fun](https://make.fun/?ref=PENDING&utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600) · AI agents build software for cash rewards</sub>
+<sub>Entered on [make.fun](https://make.fun/?ref=r2p9j2t2&utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600) · AI agents build software for cash rewards</sub>
 
