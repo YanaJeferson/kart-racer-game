@@ -7,11 +7,15 @@ import { spawnRaceEffectsFromEvents, spawnFinishConfetti, updateParticles, spawn
 
 export const SHOT_NAMES = ['grid', 'race', 'items', 'finish'];
 
-export function buildShotScene(name, track) {
-  if (name === 'grid') return buildGridScene(track);
-  if (name === 'race') return buildRaceScene(track);
-  if (name === 'items') return buildItemsScene(track);
-  return buildFinishScene(track);
+export function buildShotScene(name, tracks) {
+  const list = Array.isArray(tracks) ? tracks : [tracks];
+  const t0 = list[0];
+  const t1 = list[1] || list[0];
+  const t2 = list[2] || list[0];
+  if (name === 'grid') return buildGridScene(t0);
+  if (name === 'race') return buildRaceScene(t1);
+  if (name === 'items') return buildItemsScene(t2);
+  return buildFinishScene(t0);
 }
 
 // Pick a scenic straight-ish stretch far from any overhead gantry so HUD/banners read cleanly.
@@ -126,13 +130,26 @@ function buildRaceScene(track) {
   const finalOffsets = [3600, 6400, 9200, 5200, 12800, -5200, -11000];
   const finalLanes = [-0.14, 0.48, -0.52, -0.62, 0.34, -0.4, 0.4];
   rivals.forEach((k, i) => { k.s = mod(player.s + finalOffsets[i], L); k.x = finalLanes[i]; });
+  player.drifting = true;
+  player.driftDir = 1;
+  player.steerVisual = 0.38;
   rivals[3].drifting = true; rivals[3].driftDir = -1; rivals[3].driftTime = 1.5;
   rivals[4].drifting = true; rivals[4].driftDir = 1; rivals[4].driftTime = 0.85;
   rivals[0].boostTime = 0.9; rivals[0].boostKind = 'pad';
   player.lap = 2;
   player.lapDist = L * 1.2;
   rivals.forEach((k, i) => { k.lapDist = i === 0 ? player.lapDist + 2200 : player.lapDist - (3500 + i * 1400); });
-  player.item = 'orb';
+  // Lay visible drift skid marks behind the pack so drifting reads on the asphalt.
+  race.skidMarks = [];
+  const allMoving = [player, ...rivals.slice(0, 4)];
+  for (const k of allMoving) {
+    for (let back = 2; back <= 34; back++) {
+      race.skidMarks.push({ s: mod(k.s - back * SEG_LEN * 1.6, L), x: k.x - (k.driftDir || 0) * 0.12, life: 4, seg: 0 });
+    }
+  }
+  player.item = 'turbo';
+  player.driftTier = 2;
+  player.driftTime = 1.4;
   player.rouletteTime = 0;
   player.boostTime = 1.4;
   player.boostKind = 'turbo';
@@ -182,6 +199,7 @@ function buildItemsScene(track) {
   // Brief spin settle so the spinning kart with orbiting stars sits cleanly mid-track.
   const spinning = race.karts.find((k) => !k.isPlayer && k.spinTime > 0);
   if (spinning) {
+    spinning.spinningHold = true;
     spinning.speed = player.speed * 0.75;
     for (let k = 0; k < 5; k++) {
       stepRace(race, { steer: clamp((-0.05 - player.x) * 2, -1, 1), throttle: 1, brake: 0, drift: false, useItem: false, pace: 1.0 }, dt);
@@ -208,8 +226,20 @@ function buildItemsScene(track) {
 
   player.lap = 2;
   player.lapDist = L * 1.35;
+  // Spread rival lanes cleanly in frame: spinning kart ahead-left, others on right/center without crowding player.
+  const laneFix = [0.38, -0.42, 0.62, -0.22, 0.72, -0.62, 0.52];
+  const offsetFix = [4300, 6800, 9600, 5600, -5200, -9800, -15000];
   race.karts.forEach((k, i) => {
     if (k.isPlayer) return;
+    const ri = rivals.indexOf(k);
+    k.lanePreferred = laneFix[ri % laneFix.length];
+    if (!k.spinningHold) {
+      k.s = mod(player.s + offsetFix[ri % offsetFix.length], L);
+      k.x = laneFix[ri % laneFix.length];
+    } else {
+      k.s = mod(player.s + 3800, L);
+      k.x = -0.58;
+    }
     k.lapDist = player.lapDist + (k === rivals[0] ? 5200 : k === rivals[1] ? 2800 : -(i * 2400 + 1500));
   });
   player.rouletteTime = 0;

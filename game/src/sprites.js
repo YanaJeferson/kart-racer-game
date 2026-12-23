@@ -177,14 +177,72 @@ export function getItemBoxSprite() {
   return c;
 }
 
-export function getPropSprite(type, variant = 0) {
-  const key = `prop:${type}:${variant}`;
+export function getPropSprite(type, variant = 0, themeIndex = 0, palette = null) {
+  const key = `prop:${type}:${variant}:${themeIndex}`;
   if (spriteCache.has(key)) return spriteCache.get(key);
   const c = makeCanvas(200, 250);
   const ctx = c.getContext('2d');
   ctx.lineCap = 'round';
-  if (type === 'bloom') {
-    const petalColors = ['#ff4fa3', '#ff8a2b', '#b44cff', '#ffe14d'];
+  if (type === 'grandstand') {
+    // Sleek stadium grandstand: tiered rows of tiny spectators, cantilever roof, clean banner fascia.
+    c.width = 380; c.height = 220;
+    ctx.clearRect(0, 0, 380, 220);
+    ctx.fillStyle = '#1f293d';
+    ctx.fillRect(20, 176, 340, 18);
+    for (let r = 0; r < 5; r++) {
+      const ty = 166 - r * 22;
+      const inset = (4 - r) * 10;
+      ctx.fillStyle = r % 2 === 0 ? '#35415a' : '#3e4b66';
+      ctx.fillRect(26 + inset, ty - 16, 328 - inset * 2, 20);
+      const crowd = ['#ff4fa3', '#ffd83d', '#2ee6a8', '#58c7ff', '#f8fafc', '#ff7a1a', '#b44cff'];
+      for (let i = 0; i < 44 - inset / 2; i++) {
+        const sx = 34 + inset + i * 7.2;
+        ctx.fillStyle = crowd[(i + r * 3 + variant * 2) % crowd.length];
+        ctx.fillRect(sx, ty - 14, 4.5, 8);
+        ctx.fillStyle = 'rgba(255,255,255,0.35)';
+        ctx.fillRect(sx, ty - 16, 4.5, 3);
+      }
+    }
+    // Cantilever roof canopy.
+    ctx.fillStyle = '#142036';
+    ctx.fillRect(44, 56, 8, 140);
+    ctx.fillRect(328, 56, 8, 140);
+    ctx.fillStyle = variant === 0 ? '#e63946' : '#1d8cf2';
+    ctx.beginPath(); ctx.moveTo(10, 56); ctx.lineTo(58, 22); ctx.lineTo(324, 22); ctx.lineTo(370, 56); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(18, 51, 344, 6);
+    // Front banner fascia with checkered corners.
+    ctx.fillStyle = '#0e1628';
+    ctx.fillRect(22, 180, 336, 26);
+    for (let k = 0; k < 5; k++) {
+      ctx.fillStyle = k % 2 === 0 ? '#ffffff' : '#0e1628';
+      ctx.fillRect(26 + k * 7, 184, 7, 9);
+      ctx.fillRect(316 + k * 7, 184, 7, 9);
+      ctx.fillStyle = (k + 1) % 2 === 0 ? '#ffffff' : '#0e1628';
+      ctx.fillRect(26 + k * 7, 193, 7, 9);
+      ctx.fillRect(316 + k * 7, 193, 7, 9);
+    }
+    ctx.fillStyle = '#ffd83d';
+    ctx.font = 'bold 16px sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('GRAND PRIX', 190, 193);
+  } else if (type === 'bloom' && themeIndex === 2) {
+    // Bioluminescent reef coral glow bloom.
+    const pc = (palette || ['#00f5d4', '#f72585', '#4cc9f0', '#b5179e'])[variant % 4];
+    ctx.fillStyle = '#164e63';
+    ctx.fillRect(94, 112, 12, 126);
+    const halo = ctx.createRadialGradient(100, 76, 8, 100, 76, 96);
+    halo.addColorStop(0, pc); halo.addColorStop(1, 'rgba(0,245,212,0)');
+    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(100, 76, 96, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = pc;
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      ctx.beginPath(); ctx.ellipse(100 + Math.cos(a) * 38, 76 + Math.sin(a) * 38, 28, 18, a, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = '#e0ffff';
+    ctx.beginPath(); ctx.arc(100, 76, 20, 0, Math.PI * 2); ctx.fill();
+  } else if (type === 'bloom') {
+    const petalColors = palette || ['#ff4fa3', '#ff8a2b', '#b44cff', '#ffe14d'];
     const pc = petalColors[variant % petalColors.length];
     ctx.fillStyle = '#2c8f3c';
     ctx.fillRect(94, 110, 12, 128);
@@ -201,6 +259,27 @@ export function getPropSprite(type, variant = 0) {
     ctx.beginPath(); ctx.arc(100, 74, 26, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#e09618';
     ctx.beginPath(); ctx.arc(100, 74, 15, 0, Math.PI * 2); ctx.fill();
+  } else if (type === 'tree' && themeIndex === 1) {
+    // Cinder Mesa: red-rock canyon spire and saguaro cactus.
+    ctx.fillStyle = variant % 2 === 0 ? '#a83c32' : '#c6533b';
+    ctx.beginPath(); ctx.moveTo(56, 236); ctx.lineTo(70, 90); ctx.lineTo(88, 52); ctx.lineTo(118, 48); ctx.lineTo(136, 92); ctx.lineTo(148, 236); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,170,110,0.45)';
+    ctx.fillRect(86, 62, 10, 160);
+    ctx.fillStyle = '#2f8f4e';
+    ctx.fillRect(136, 130, 12, 70);
+    ctx.fillRect(126, 142, 12, 10);
+    ctx.fillRect(126, 122, 10, 28);
+  } else if (type === 'tree' && themeIndex === 2) {
+    // Lumen Reef: glowing crystal spire cluster.
+    const colors = ['#00f5d4', '#4cc9f0', '#b5179e'];
+    for (let k = 0; k < 3; k++) {
+      const ox = 100 + (k - 1) * 34;
+      const h = 130 - Math.abs(k - 1) * 38;
+      ctx.fillStyle = colors[(k + variant) % 3];
+      ctx.beginPath(); ctx.moveTo(ox - 20, 232); ctx.lineTo(ox - 16, 232 - h * 0.6); ctx.lineTo(ox, 232 - h); ctx.lineTo(ox + 16, 232 - h * 0.6); ctx.lineTo(ox + 20, 232); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.3)';
+      ctx.beginPath(); ctx.moveTo(ox, 232 - h); ctx.lineTo(ox + 16, 232 - h * 0.6); ctx.lineTo(ox + 6, 232); ctx.closePath(); ctx.fill();
+    }
   } else if (type === 'tree') {
     ctx.fillStyle = '#7c4a26';
     ctx.fillRect(88, 140, 24, 100);

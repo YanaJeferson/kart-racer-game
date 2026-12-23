@@ -53,6 +53,12 @@ export function spawnRaceEffectsFromEvents(race) {
 }
 
 export function updateParticles(race, dt) {
+  if (race.skidMarks) {
+    for (let i = race.skidMarks.length - 1; i >= 0; i--) {
+      race.skidMarks[i].life -= dt;
+      if (race.skidMarks[i].life <= 0) race.skidMarks.splice(i, 1);
+    }
+  }
   for (let i = (race.worldBursts?.length ? race.worldBursts.length - 1 : -1); i >= 0; i--) {
     race.worldBursts[i].life -= dt;
     if (race.worldBursts[i].life <= 0) race.worldBursts.splice(i, 1);

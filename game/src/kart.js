@@ -1,4 +1,4 @@
-import { KART_STATS, DRIFT_CONFIG, BOOST_CONFIG, SEG_LEN } from './config.js';
+import { KART_STATS, DRIFT_CONFIG, BOOST_CONFIG, SEG_LEN, SLIPSTREAM_CONFIG } from './config.js';
 import { clamp, mod, lerp } from './utils.js';
 import { findSegment, trackCurveAt, isOnShortcutLane } from './track.js';
 
@@ -199,8 +199,8 @@ export function stepKart(kart, input, race, dt) {
   }
 
   // Guardrail limits: keep inside track corridor; shortcut strip reaches out to -1.88.
-  const minX = seg.gapLeft || seg.shortcut ? -1.86 : -KART_STATS.wallLimit;
-  const maxX = KART_STATS.wallLimit;
+  const minX = seg.gapSide < 0 ? -1.86 : -KART_STATS.wallLimit;
+  const maxX = seg.gapSide > 0 ? 1.86 : KART_STATS.wallLimit;
   if (kart.x < minX) {
     kart.x = minX;
     kart.speed *= Math.pow(0.7, dt * 10);
@@ -217,6 +217,33 @@ export function stepKart(kart, input, race, dt) {
   kart.lastSegIndex = seg.index;
   kart.wheelSpin += kart.speed * dt * 0.02;
   kart.bumpPhase += dt * (6 + kart.speed / 900);
+}
+
+export function updateSlipstreamDraft(kart, race, dt) {
+  const L = race.track.length;
+  let drafting = false;
+  if (kart.spinTime <= 0 && kart.speed > kart.stats.maxSpeed * 0.7) {
+    for (const other of race.karts) {
+      if (other === kart) continue;
+      const ahead = mod(other.s - kart.s, L);
+      if (ahead > SLIPSTREAM_CONFIG.minGap && ahead < SLIPSTREAM_CONFIG.maxGap && Math.abs(other.x - kart.x) < SLIPSTREAM_CONFIG.laneTolerance) {
+        drafting = true;
+        break;
+      }
+    }
+  }
+  kart.inSlipstream = drafting;
+  if (drafting) {
+    kart.slipstreamCharge = (kart.slipstreamCharge || 0) + dt;
+    if (kart.slipstreamCharge >= SLIPSTREAM_CONFIG.chargeTime) {
+      kart.slipstreamCharge = 0;
+      kart.boostTime = Math.max(kart.boostTime, SLIPSTREAM_CONFIG.boostDuration);
+      kart.boostKind = 'slipstream';
+      race.events.push({ type: 'slipstream-boost', s: kart.s, x: kart.x, kart });
+    }
+  } else {
+    kart.slipstreamCharge = Math.max(0, (kart.slipstreamCharge || 0) - dt * 1.5);
+  }
 }
 
 export function lateralWorldX(kart) {

@@ -1,7 +1,7 @@
 import { RACER_DEFS, TOTAL_LAPS, RACER_COUNT, KART_STATS } from './config.js';
 import { makeRng, clamp, mod } from './utils.js';
 import { buildCircuit } from './track.js';
-import { createKart, stepKart, kartSegmentDelta } from './kart.js';
+import { createKart, stepKart, kartSegmentDelta, updateSlipstreamDraft } from './kart.js';
 import { updateItemBoxes, updateProjectiles, useHeldItem } from './items.js';
 import { RivalDriverAI, autopilotForPlayer } from './ai.js';
 
@@ -95,8 +95,10 @@ export function stepRace(race, playerInput, dt) {
       input = race.ai[i].step(race, dt);
     }
     stepKart(kart, input, race, dt);
+    updateSlipstreamDraft(kart, race, dt);
     if (input.useItem) useHeldItem(kart, race);
     updateKartLapProgress(race, kart, dt);
+    if (kart.drifting && kart.spinTime <= 0) recordDriftSkidMark(race, kart);
   }
 
   resolveKartContacts(race, dt);
@@ -184,6 +186,15 @@ export function finishRace(race) {
 
 export function positionLabel(n) {
   return n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : `${n}th`;
+}
+
+export function recordDriftSkidMark(race, kart) {
+  if (!race.skidMarks) race.skidMarks = [];
+  const last = race.skidMarks[race.skidMarks.length - 1];
+  if (!last || kart.s !== last.s) {
+    race.skidMarks.push({ s: kart.s, x: kart.x, life: 6, seg: Math.floor(kart.s / 200) });
+    if (race.skidMarks.length > 600) race.skidMarks.shift();
+  }
 }
 
 export function racerAheadDelta(kart, race) {

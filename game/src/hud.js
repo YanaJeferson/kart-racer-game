@@ -1,4 +1,4 @@
-import { TOTAL_LAPS, RACER_COUNT, TRACK_NAME, ITEM_TYPES, ITEM_DEFS, GAME_TITLE, GAME_SUBTITLE } from './config.js';
+import { TOTAL_LAPS, RACER_COUNT, ITEM_TYPES, ITEM_DEFS, GAME_TITLE, GAME_SUBTITLE } from './config.js';
 import { fillPanel, drawOutlinedText, formatRaceTime, ordinal, clamp } from './utils.js';
 import { drawItemIcon } from './sprites.js';
 import { itemDisplayIconType, itemDef } from './items.js';
@@ -21,14 +21,16 @@ export function drawHud(ctx, race, width, height, ui = { buttons: [] }) {
 
   // Drift charge / boost meter tucked neatly below the lap panel.
   const player = race.player;
-  if (!race.playerFinished && (player.drifting || player.boostTime > 0)) {
+  if (!race.playerFinished && (player.drifting || player.boostTime > 0 || player.inSlipstream)) {
     const tier = player.drifting ? Math.max(1, player.driftTier) : 0;
     const colors = ['#58c7ff', '#ff9d2e', '#d56bff'];
-    const col = player.boostTime > 0 ? '#ff9d2e' : colors[tier - 1];
+    const showDrift = player.boostTime <= 0 && player.drifting;
+    const showDraft = player.boostTime <= 0 && !showDrift && player.inSlipstream;
+    const col = player.boostTime > 0 ? '#ff9d2e' : showDraft ? '#4dffdd' : colors[tier - 1];
     fillPanel(ctx, 20, 140, 268, 34, 12, 'rgba(10,20,38,0.86)', col, 3);
-    drawOutlinedText(ctx, player.boostTime > 0 ? 'BOOST' : `DRIFT ${tier}`, 34, 158, 17, col, 'left');
+    drawOutlinedText(ctx, player.boostTime > 0 ? 'BOOST' : showDraft ? 'DRAFT' : `DRIFT ${tier}`, 34, 158, 17, col, 'left');
     fillPanel(ctx, 118, 150, 156, 14, 6, 'rgba(255,255,255,0.15)', null);
-    const frac = player.boostTime > 0 ? clamp(player.boostTime / 2.1, 0, 1) : clamp(player.driftTime / 2.6, 0.05, 1);
+    const frac = player.boostTime > 0 ? clamp(player.boostTime / 2.1, 0, 1) : showDraft ? clamp((player.slipstreamCharge || 0) / 1.1, 0.05, 1) : clamp(player.driftTime / 2.6, 0.05, 1);
     ctx.fillStyle = col;
     ctx.fillRect(121, 153, Math.max(12, 150 * frac), 8);
   }
@@ -77,7 +79,7 @@ export function drawLapCounter(ctx, race, x, y) {
     fillPanel(ctx, x + 170, y + 14, 84, 28, 8, '#ff5b4d', null);
     drawOutlinedText(ctx, 'FINAL', x + 212, y + 29, 16, '#ffffff');
   }
-  drawOutlinedText(ctx, TRACK_NAME, x + 18, y + 76, 18, '#ffd83d', 'left');
+  drawOutlinedText(ctx, race.track.name.toUpperCase(), x + 18, y + 76, 18, '#ffd83d', 'left');
   drawOutlinedText(ctx, formatRaceTime(race.time - race.startedAt), x + 18, y + 98, 17, '#d7e8ff', 'left');
 }
 
@@ -186,7 +188,7 @@ export function drawResultsPanel(ctx, race, ui = { buttons: [] }) {
   const sx = 816, sy = 90, sw = 444;
   fillPanel(ctx, sx, sy, sw, 568, 20, 'rgba(10,20,38,0.88)', '#ffd83d', 4);
   drawOutlinedText(ctx, 'FINAL STANDINGS', sx + 22, sy + 30, 26, '#ffd83d', 'left');
-  drawOutlinedText(ctx, TRACK_NAME, sx + 22, sy + 58, 16, '#9ce6ff', 'left');
+  drawOutlinedText(ctx, race.track.name.toUpperCase(), sx + 22, sy + 58, 16, '#9ce6ff', 'left');
   const rowStart = sy + 80;
   for (let i = 0; i < race.standings.length; i++) {
     const k = race.standings[i];
@@ -203,7 +205,7 @@ export function drawResultsPanel(ctx, race, ui = { buttons: [] }) {
   ui.buttons.push({ id: 'restart', x: 24, y: 150, w: 412, h: 204 });
 }
 
-export function drawTitleScreen(ctx, race, ui, width, height) {
+export function drawTitleScreen(ctx, race, ui, width, height, tracks = null, selectedTrack = 0) {
   ctx.save();
   ctx.scale(width / W, height / H);
   ui.buttons.length = 0;
@@ -226,47 +228,62 @@ export function drawTitleScreen(ctx, race, ui, width, height) {
   }
   ctx.restore();
 
-  drawOutlinedText(ctx, GAME_TITLE, W / 2, 104, 96, '#ffd83d', 'center', '#26112e', 14, 900);
-  drawOutlinedText(ctx, `${GAME_SUBTITLE}  ·  ${TRACK_NAME}`, W / 2, 180, 28, '#ffffff', 'center', '#132338', 6, 800);
+  drawOutlinedText(ctx, GAME_TITLE, W / 2, 94, 92, '#ffd83d', 'center', '#26112e', 14, 900);
+  drawOutlinedText(ctx, `${GAME_SUBTITLE}  ·  3 ORIGINAL CIRCUITS`, W / 2, 164, 26, '#ffffff', 'center', '#132338', 6, 800);
 
-  fillPanel(ctx, 476, 226, 328, 78, 20, '#ff7a1a', '#fff3b0', 5);
-  drawOutlinedText(ctx, 'START RACE', W / 2, 266, 38, '#ffffff', 'center', '#5a1c00', 6, 900);
-  ui.buttons.push({ id: 'start', x: 476, y: 226, w: 328, h: 78 });
-  drawOutlinedText(ctx, 'or press ENTER', W / 2, 326, 20, '#ffffff');
+  fillPanel(ctx, 476, 198, 328, 70, 20, '#ff7a1a', '#fff3b0', 5);
+  drawOutlinedText(ctx, 'START RACE', W / 2, 234, 36, '#ffffff', 'center', '#5a1c00', 6, 900);
+  ui.buttons.push({ id: 'start', x: 476, y: 198, w: 328, h: 70 });
+  drawOutlinedText(ctx, 'or press ENTER', W / 2, 290, 18, '#ffffff');
+
+  // Three-circuit selector cards (click or keys 1, 2, 3).
+  const themeList = tracks ? tracks.map((t, i) => ({ name: t.name.toUpperCase(), tag: t.tagline, accent: t.style.accent, road: t.style.rumbleA, idx: i })) : [];
+  if (themeList.length) {
+    themeList.forEach((t) => {
+      const x = 106 + t.idx * 364;
+      const sel = t.idx === selectedTrack;
+      fillPanel(ctx, x, 314, 340, 88, 16, sel ? 'rgba(30,44,76,0.95)' : 'rgba(12,22,40,0.86)', sel ? '#ffd83d' : 'rgba(255,255,255,0.35)', sel ? 5 : 2.5);
+      ctx.fillStyle = t.road;
+      ctx.fillRect(x + 14, 328, 12, 60);
+      drawOutlinedText(ctx, `${t.idx + 1} · ${t.name}`, x + 38, 342, 20, sel ? '#ffd83d' : '#ffffff', 'left');
+      drawOutlinedText(ctx, t.tag, x + 38, 372, 14, '#d7e8ff', 'left');
+      ui.buttons.push({ id: `track-${t.idx}`, x, y: 314, w: 340, h: 88 });
+    });
+  }
 
   // Racer colour strip.
   race.karts.forEach((k, i) => {
-    const x = W / 2 - 350 + i * 100;
+    const x = W / 2 - 315 + i * 90;
     ctx.fillStyle = k.color;
-    ctx.beginPath(); ctx.arc(x, 378, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x, 428, 10, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
-    drawOutlinedText(ctx, k.name, x, 402, 16, '#ffffff');
+    drawOutlinedText(ctx, k.name, x, 450, 15, '#ffffff');
   });
 
   // Controls card.
-  fillPanel(ctx, 24, H - 232, 590, 208, 18, 'rgba(10,20,38,0.9)', '#58c7ff', 3);
-  drawOutlinedText(ctx, 'HOW TO PLAY', 48, H - 204, 22, '#9ce6ff', 'left');
+  fillPanel(ctx, 24, H - 228, 590, 204, 18, 'rgba(10,20,38,0.9)', '#58c7ff', 3);
+  drawOutlinedText(ctx, 'HOW TO PLAY', 48, H - 200, 22, '#9ce6ff', 'left');
   const lines = [
     ['ARROWS / WASD', 'Steer & brake (kart auto-accelerates)'],
     ['SPACE / SHIFT', 'Hold while turning to drift; release for turbo'],
     ['E / CTRL / CLICK', 'Use item   ·   R restart   ·   M sound'],
   ];
   lines.forEach(([key, text], i) => {
-    drawOutlinedText(ctx, key, 48, H - 166 + i * 40, 19, '#ffd83d', 'left');
-    drawOutlinedText(ctx, text, 224, H - 166 + i * 40, 18, '#ffffff', 'left');
+    drawOutlinedText(ctx, key, 48, H - 162 + i * 38, 19, '#ffd83d', 'left');
+    drawOutlinedText(ctx, text, 224, H - 162 + i * 38, 18, '#ffffff', 'left');
   });
-  drawOutlinedText(ctx, '3 laps · 8 karts · hidden shortcut on the left', 48, H - 42, 16, '#7ef3ff', 'left');
+  drawOutlinedText(ctx, 'Slipstream behind rivals for free boost!', 48, H - 40, 16, '#7ef3ff', 'left');
 
   // Item legend card.
-  fillPanel(ctx, W - 614, H - 232, 590, 208, 18, 'rgba(10,20,38,0.9)', '#2ee6a8', 3);
-  drawOutlinedText(ctx, 'ITEM BOX POWER-UPS', W - 590, H - 204, 22, '#7ef3ff', 'left');
+  fillPanel(ctx, W - 614, H - 228, 590, 204, 18, 'rgba(10,20,38,0.9)', '#2ee6a8', 3);
+  drawOutlinedText(ctx, 'ITEM BOX POWER-UPS', W - 590, H - 200, 22, '#7ef3ff', 'left');
   const items = [ITEM_TYPES.TURBO, ITEM_TYPES.ORB, ITEM_TYPES.SLICK, ITEM_TYPES.SHIELD];
   items.forEach((t, i) => {
     const cx = W - 540 + i * 140;
-    drawItemIcon(ctx, t, cx, H - 142, 72);
-    drawOutlinedText(ctx, ITEM_DEFS[t].short, cx, H - 88, 19, ITEM_DEFS[t].accent);
+    drawItemIcon(ctx, t, cx, H - 138, 72);
+    drawOutlinedText(ctx, ITEM_DEFS[t].short, cx, H - 84, 19, ITEM_DEFS[t].accent);
     const sub = ['Turbo burst', 'Homing hit', 'Trap slick', 'Blocks hits'][i];
-    drawOutlinedText(ctx, sub, cx, H - 62, 15, '#ffffff');
+    drawOutlinedText(ctx, sub, cx, H - 58, 15, '#ffffff');
   });
   void ITEM_DEFS;
   ctx.restore();
