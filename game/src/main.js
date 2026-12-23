@@ -4,7 +4,7 @@ import { CIRCUIT_THEMES } from './config.js';
 import { autopilotForPlayer } from './ai.js';
 import { initParticles, spawnRaceEffectsFromEvents, updateParticles, drawParticles } from './particles.js';
 import { renderFrame } from './render.js';
-import { drawHud, drawTitleScreen } from './hud.js';
+import { drawHud, drawTitleScreen, drawPauseOverlay } from './hud.js';
 import {
   createAudioEngine,
   unlockAudio,
@@ -45,6 +45,7 @@ export function selectCircuit(game, index) {
 
 export function startNewRace(game, seed = 1) {
   game.mode = SCREEN_RACE;
+  game.paused = false;
   game.track = game.tracks[game.trackIndex];
   game.race = initParticles(createRace(seed, game.track));
   game.fireQueued = false;
@@ -101,6 +102,7 @@ export function handleCanvasClick(game, clientX, clientY) {
     if (lx >= b.x && lx <= b.x + b.w && ly >= b.y && ly <= b.y + b.h) {
       if (b.id === 'start' || b.id === 'restart') startNewRace(game, Math.floor(performance.now()) & 0xffff);
       else if (b.id.startsWith('track-')) selectCircuit(game, Number(b.id.slice(6)) || 0);
+      else if (b.id === 'pause') game.paused = !game.paused;
       return;
     }
   }
@@ -120,6 +122,7 @@ export function handleKeyDown(game, e) {
     }
     if (e.code === 'KeyR') startNewRace(game, Math.floor(performance.now()) & 0xffff);
     if (e.code === 'KeyM') game.audio.muted = !game.audio.muted;
+    if ((e.code === 'KeyP' || e.code === 'Escape') && game.mode === SCREEN_RACE && !game.race.playerFinished) game.paused = !game.paused;
   }
   game.keys.add(e.code);
 }
@@ -147,6 +150,7 @@ export function bootGame(canvas, initialTrack = 0) {
     accumulator: 0,
     audio: createAudioEngine(),
     lastCountdownBeep: 4,
+    paused: false,
     camOpts: null,
   };
   skipCountdown(game.race);
@@ -165,7 +169,15 @@ export function renderCurrentFrame(game) {
   renderFrame(ctx, race, w, h, game.camOpts || {});
   drawParticles(ctx, race, w, h);
   if (game.mode === SCREEN_TITLE) drawTitleScreen(ctx, race, game.ui, w, h, game.tracks, game.trackIndex);
-  else drawHud(ctx, race, w, h, game.ui);
+  else {
+    drawHud(ctx, race, w, h, game.ui);
+    if (game.paused) {
+      ctx.save();
+      ctx.scale(w / 1280, h / 720);
+      drawPauseOverlay(ctx, race, game.ui);
+      ctx.restore();
+    }
+  }
   const status = document.getElementById('status');
   if (status && game.mode === SCREEN_RACE) {
     status.textContent = `${race.track.name}: ${race.player.name}, lap ${Math.min(3, race.player.lap)} of 3, position ${race.player.rank}`;
@@ -173,6 +185,12 @@ export function renderCurrentFrame(game) {
 }
 
 export function stepGameLoop(game, now) {
+  if (game.paused) {
+    game.lastTime = now;
+    renderCurrentFrame(game);
+    updateEngineSound(game.audio, game.race, false);
+    return;
+  }
   const dtReal = game.lastTime ? Math.min(0.05, (now - game.lastTime) / 1000) : 1 / 60;
   game.lastTime = now;
   game.accumulator += dtReal;

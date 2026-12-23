@@ -219,6 +219,14 @@ export function drawResultsPanel(ctx, race, ui = { buttons: [] }) {
   ui.buttons.push({ id: 'restart', x: 24, y: 150, w: 412, h: 204 });
 }
 
+export function drawPauseOverlay(ctx, race, ui) {
+  fillPanel(ctx, W / 2 - 190, 196, 380, 150, 20, 'rgba(10,20,38,0.92)', '#ffd83d', 5);
+  drawOutlinedText(ctx, 'PAUSED', W / 2, 242, 44, '#ffd83d');
+  drawOutlinedText(ctx, 'Press P or Esc to resume', W / 2, 292, 20, '#ffffff');
+  drawOutlinedText(ctx, 'R restart · M sound', W / 2, 320, 17, '#9ce6ff');
+  ui.buttons.push({ id: 'pause', x: W / 2 - 190, y: 196, w: 380, h: 150 });
+}
+
 export function drawTitleScreen(ctx, race, ui, width, height, tracks = null, selectedTrack = 0) {
   ctx.save();
   ctx.scale(width / W, height / H);
