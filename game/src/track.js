@@ -2,7 +2,6 @@ import { SEG_LEN, ROAD_WIDTH, DRAW_DISTANCE, FOG_DENSITY, CIRCUIT_THEMES } from 
 import { clamp, mod, lerp } from './utils.js';
 
 const START_INDEX = 34;
-export const START_SEG_INDEX = START_INDEX;
 
 export function findShortcutLane(track, s) {
   return findSegment(track, s).shortcut ? track.shortcutSide : 0;
@@ -233,6 +232,8 @@ export function projectPoint(point, cameraX, cameraY, cameraZ, cameraDepth, widt
   point.screen.y = Math.round(height / 2 - (point.screen.scale * point.camera.y * height) / 2);
   point.screen.w = Math.round((point.screen.scale * roadWidth * width) / 2);
 }
+
+export const START_SEG_INDEX = START_INDEX;
 
 export function drawDistance() {
   return DRAW_DISTANCE;

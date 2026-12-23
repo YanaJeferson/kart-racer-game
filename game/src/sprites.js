@@ -3,13 +3,6 @@ import { clamp } from './utils.js';
 
 const spriteCache = new Map();
 
-function makeCanvas(w, h) {
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  return c;
-}
-
 export function buildKartSprite(def) {
   const key = `kart:${def.name}`;
   if (spriteCache.has(key)) return spriteCache.get(key);
@@ -124,6 +117,13 @@ export function buildKartSprite(def) {
   roundRect(ctx, 174, 150, 22, 16, 5); ctx.fill();
 
   spriteCache.set(key, c);
+  return c;
+}
+
+function makeCanvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
   return c;
 }
 

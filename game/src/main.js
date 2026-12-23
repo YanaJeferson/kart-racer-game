@@ -18,9 +18,6 @@ import {
 } from './audio.js';
 import { buildShotScene } from './shots.js';
 
-export const SCREEN_TITLE = 'title';
-export const SCREEN_RACE = 'race';
-
 export function readPlayerInput(keys, fireQueued) {
   const left = keys.has('ArrowLeft') || keys.has('KeyA');
   const right = keys.has('ArrowRight') || keys.has('KeyD');
@@ -126,6 +123,9 @@ export function handleKeyDown(game, e) {
   }
   game.keys.add(e.code);
 }
+
+export const SCREEN_TITLE = 'title';
+export const SCREEN_RACE = 'race';
 
 export function bootGame(canvas, initialTrack = 0) {
   const ctx = canvas.getContext('2d');

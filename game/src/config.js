@@ -1,12 +1,11 @@
+export const TOTAL_LAPS = 3;
+export const RACER_COUNT = 8;
 export const SEG_LEN = 200;
 export const ROAD_WIDTH = 2000;
 export const CAMERA_HEIGHT = 1060;
 export const CAMERA_DEPTH = 1 / Math.tan((32 * Math.PI) / 180);
 export const DRAW_DISTANCE = 210;
 export const FOG_DENSITY = 3.2;
-
-export const TOTAL_LAPS = 3;
-export const RACER_COUNT = 8;
 
 export const KART_STATS = {
   maxSpeed: 11600,
